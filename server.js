@@ -7,6 +7,20 @@ const fs = require('fs');
 const qrcode = require('qrcode');
 const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 
+// Resolve Chrome executable path — works on Render.com free tier
+function getChromePath() {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) return process.env.PUPPETEER_EXECUTABLE_PATH;
+  try {
+    // Use puppeteer package (in our dependencies) to find downloaded Chrome
+    return require('puppeteer').executablePath();
+  } catch (e) {
+    console.warn('[Chrome] Could not resolve via puppeteer.executablePath():', e.message);
+    return undefined;
+  }
+}
+const CHROME_PATH = getChromePath();
+console.log('[Chrome] executablePath:', CHROME_PATH || '(puppeteer default)');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const APP_PASSWORD = process.env.APP_PASSWORD || 'admin123';
@@ -18,10 +32,10 @@ let clientStatus = 'initializing'; // initializing | qr | ready | disconnected
 
 // ─── WhatsApp Client ──────────────────────────────────────────────────────────
 const client = new Client({
-  authStrategy: new LocalAuth({ dataPath: '/tmp/.wwebjs_auth' }),
+  authStrategy: new LocalAuth({ dataPath: '/opt/render/project/src/.wwebjs_auth' }),
   puppeteer: {
     headless: true,
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    executablePath: CHROME_PATH,
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
